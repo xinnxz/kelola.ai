@@ -83,7 +83,7 @@ class Transaction(Base, TimestampMixin, TenantMixin):
     
     # Data tambahan fleksibel (JSON)
     # Contoh: {"ocr_confidence": 0.95, "merchant": "Alfamart", "items": [...]}
-    metadata: Mapped[dict] = mapped_column(
+    metadata_json: Mapped[dict] = mapped_column(
         JSONB,
         server_default=text("'{}'::jsonb"),
         nullable=False,

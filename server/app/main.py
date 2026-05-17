@@ -15,11 +15,15 @@ Development: uvicorn app.main:app --reload --port 8000
 Production:  infisical run -- uvicorn app.main:app --host 0.0.0.0 --port 8000
 """
 
+import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.core.error_handlers import register_error_handlers
+from app.core.logging import setup_logging, get_logger
 from app.db.session import engine
 from app.db.base import Base
 
@@ -40,32 +44,23 @@ async def lifespan(app: FastAPI):
     Application Lifecycle Manager.
     
     📚 PENJELASAN:
-    - `async with engine.begin()` = buat koneksi, mulai transaksi
-    - `Base.metadata.create_all()` = buat tabel jika belum ada
-    - `yield` = app berjalan (melayani request)
-    - Setelah yield = cleanup (tutup koneksi)
-    
-    ⚠️ NOTE:
-    - create_all() hanya untuk development/testing
-    - Di production, gunakan Alembic migrations untuk kontrol versi schema
-    - create_all() TIDAK akan mengubah tabel yang sudah ada (safe)
+    - Startup: setup logging, verify database
+    - Shutdown: cleanup koneksi
+    - Schema dikelola oleh Alembic, BUKAN create_all()
     """
     # === STARTUP ===
-    print(f"🚀 Starting {settings.APP_NAME} v{settings.APP_VERSION}")
-    print(f"📊 Debug mode: {settings.DEBUG}")
+    setup_logging()
+    logger = get_logger("kelola.startup")
     
-    # Buat semua tabel yang belum ada di database
-    # (menggunakan sync connection karena async create_all masih experimental)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    
-    print("✅ Database tables verified/created")
+    logger.info("app.starting", app=settings.APP_NAME, version=settings.APP_VERSION)
+    logger.info("config.debug", debug=settings.DEBUG)
+    logger.info("schema.managed_by_alembic", hint="run 'alembic upgrade head'")
     
     yield  # App berjalan di sini
     
     # === SHUTDOWN ===
     await engine.dispose()
-    print("👋 Database connections closed. Goodbye!")
+    logger.info("app.shutdown", message="Database connections closed")
 
 
 # ─── Create FastAPI App ───────────────────────────────────
@@ -79,6 +74,10 @@ app = FastAPI(
     redoc_url="/redoc" if settings.DEBUG else None,
 )
 
+# ─── Register Error Handlers ─────────────────────────────
+# Semua error sekarang return JSON konsisten
+register_error_handlers(app)
+
 # ─── Middleware: CORS ─────────────────────────────────────
 # CORS = Cross-Origin Resource Sharing
 # Memungkinkan frontend (localhost:3000) mengakses backend (localhost:8000)
@@ -90,6 +89,35 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ─── Middleware: Request Logging ──────────────────────────
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """
+    Log setiap request: method, path, status, duration.
+    
+    📚 PENJELASAN:
+    - Catat waktu mulai request
+    - Proses request
+    - Log berapa lama request diproses (response time)
+    - Ini penting untuk monitoring performa API
+    """
+    logger = get_logger("kelola.http")
+    start_time = time.time()
+    
+    response = await call_next(request)
+    
+    duration_ms = round((time.time() - start_time) * 1000, 2)
+    logger.info(
+        "http.request",
+        method=request.method,
+        path=request.url.path,
+        status=response.status_code,
+        duration_ms=duration_ms,
+    )
+    
+    return response
 
 # ─── Include API Routers ─────────────────────────────────
 from app.api import auth, finance, inventory, chat

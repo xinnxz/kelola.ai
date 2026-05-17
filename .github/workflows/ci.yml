@@ -1,0 +1,122 @@
+# ============================================================
+# Kelola.AI — Continuous Integration (CI) Pipeline
+# ============================================================
+#
+# 📚 PENJELASAN:
+# GitHub Actions otomatis menjalankan pipeline ini setiap kali:
+# 1. Push ke branch main
+# 2. Pull Request ke main
+#
+# PIPELINE STEPS:
+# 1. Checkout code
+# 2. Setup Python environment
+# 3. Install dependencies
+# 4. Run linting (code quality check)
+# 5. Run tests (pytest)
+# 6. Report results
+#
+# 🎯 TUJUAN:
+# - Mencegah code rusak masuk ke main branch
+# - Memastikan semua test passing sebelum merge
+# - Otomatis — tidak perlu manual run tests
+# ============================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  # ─── Job 1: Test ────────────────────────────────────────
+  test:
+    name: 🧪 Run Tests
+    runs-on: ubuntu-latest
+
+    # PostgreSQL service container untuk integration tests
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: kelola_test
+          POSTGRES_PASSWORD: test_secret
+          POSTGRES_DB: kelola_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kelola_test -d kelola_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Environment variables untuk test
+      DATABASE_URL: postgresql+asyncpg://kelola_test:test_secret@localhost:5432/kelola_test_db
+      APP_NAME: Kelola.AI
+      APP_VERSION: 0.1.0
+      DEBUG: "true"
+      SECRET_KEY: ci-test-secret-key-not-for-production
+      CORS_ORIGINS: '["http://localhost:3000"]'
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🐍 Setup Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: 📦 Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('server/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: 📋 Install dependencies
+        working-directory: server
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 🧪 Run tests
+        working-directory: server
+        run: |
+          pytest -v --tb=short --junitxml=test-results.xml
+
+      - name: 📊 Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: server/test-results.xml
+
+  # ─── Job 2: Lint (Code Quality) ─────────────────────────
+  lint:
+    name: 🔍 Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🐍 Setup Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: 📋 Install linting tools
+        run: |
+          pip install ruff
+
+      - name: 🔍 Run Ruff (linter + formatter check)
+        working-directory: server
+        run: |
+          ruff check . --output-format=github

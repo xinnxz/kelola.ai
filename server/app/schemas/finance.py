@@ -85,7 +85,7 @@ class TransactionCreate(BaseModel):
         None,
         description="Kapan transaksi terjadi. Default: sekarang.",
     )
-    metadata: dict = Field(
+    metadata_json: dict = Field(
         default_factory=dict,
         description="Data tambahan dalam format JSON",
     )
@@ -110,7 +110,7 @@ class TransactionUpdate(BaseModel):
     description: str | None = Field(None, max_length=500)
     receipt_url: str | None = None
     recorded_at: datetime | None = None
-    metadata: dict | None = None
+    metadata_json: dict | None = None
 
 
 class TransactionResponse(BaseModel):
@@ -126,6 +126,7 @@ class TransactionResponse(BaseModel):
     ✅ TransactionResponse.model_validate(row)  # Otomatis!
     """
     id: uuid.UUID
+    business_id: uuid.UUID
     type: str
     amount: Decimal
     category: str | None = None

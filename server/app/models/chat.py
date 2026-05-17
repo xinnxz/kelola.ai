@@ -79,7 +79,7 @@ class ChatHistory(Base, TimestampMixin, TenantMixin):
     #   "tools_called": ["query_transactions", "calculate_pnl"],
     #   "latency_ms": 2340
     # }
-    metadata: Mapped[dict] = mapped_column(
+    metadata_json: Mapped[dict] = mapped_column(
         JSONB,
         server_default=text("'{}'::jsonb"),
         nullable=False,

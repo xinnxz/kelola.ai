@@ -26,3 +26,12 @@ supabase==2.5.1         # Supabase client (Database & Auth)
 langgraph==0.2.0        # AI Agent orchestration (Chat)
 google-generativeai==0.7.0  # Gemini AI (Chat)
 # redis==5.0.7          # Redis client (Sprint 2: Caching)
+
+# ─── Testing ──────────────────────────────────────────
+pytest==8.2.2           # Test runner
+pytest-asyncio==0.23.7  # Async test support
+aiosqlite==0.20.0       # SQLite async driver (untuk unit tests in-memory)
+
+# ─── Observability ────────────────────────────────────
+structlog==24.2.0       # Structured logging (JSON format untuk production)
+

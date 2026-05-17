@@ -1,0 +1,45 @@
+# Kelola.AI — Docker Ignore
+# ===========================
+# File/folder yang TIDAK perlu di-copy ke Docker image.
+# Ini memperkecil image size dan mempercepat build.
+
+# Version control
+.git
+.gitignore
+
+# Python cache
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Tests (tidak perlu di production image)
+tests/
+pytest.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile
+docker-compose.yml
+
+# Documentation
+*.md
+docs/
+
+# Environment files (secrets!)
+.env
+.env.*

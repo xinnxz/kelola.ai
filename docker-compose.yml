@@ -1,6 +1,29 @@
-version: '3.8'
+# ============================================================
+# Kelola.AI — Docker Compose (Development Environment)
+# ============================================================
+#
+# 📚 PENJELASAN:
+# docker-compose menjalankan SEMUA service yang dibutuhkan app:
+# 1. api  → FastAPI backend
+# 2. db   → PostgreSQL database
+# 3. redis → Cache layer (untuk session, rate limiting)
+#
+# CARA PAKAI:
+#   docker-compose up --build       ← build & jalankan semua
+#   docker-compose up -d            ← background mode
+#   docker-compose down             ← stop semua
+#   docker-compose logs -f api      ← lihat log backend saja
+#   docker-compose exec db psql -U kelola kelola_db  ← masuk ke DB
+#
+# PERTAMA KALI:
+#   1. Copy .env.example ke .env
+#   2. Isi DATABASE_URL, SUPABASE_URL, dll
+#   3. docker-compose up --build
+#   4. API tersedia di http://localhost:8000
+# ============================================================
 
 services:
+  # ─── PostgreSQL Database ────────────────────────────────
   db:
     image: postgres:15-alpine
     restart: always
@@ -18,6 +41,7 @@ services:
       timeout: 5s
       retries: 5
 
+  # ─── Redis Cache ────────────────────────────────────────
   redis:
     image: redis:7-alpine
     restart: always
@@ -30,6 +54,42 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # ─── FastAPI Backend ────────────────────────────────────
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Override DATABASE_URL untuk point ke container DB
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-kelola}:${POSTGRES_PASSWORD:-kelola_secret}@db:5432/${POSTGRES_DB:-kelola_db}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      # Mount source code untuk hot-reload saat development
+      - ./server:/app
+    # Development: auto-reload saat code berubah
+    command: >
+      sh -c "
+        echo '📋 Running Alembic migrations...' &&
+        alembic upgrade head &&
+        echo '🚀 Starting Kelola.AI API...' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
 
 volumes:
   db_data:

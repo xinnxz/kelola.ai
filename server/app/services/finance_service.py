@@ -71,20 +71,23 @@ class FinanceService:
         business_id TIDAK boleh datang dari request body!
         Harus dari token JWT → mencegah user menyisipkan data ke bisnis lain.
         """
-        # Validasi tipe transaksi
+        # Normalize tipe ke lowercase (case-insensitive)
+        # Ini best practice API: user bisa kirim "INCOME", "Income", atau "income"
+        normalized_type = data.type.strip().lower()
+        
         valid_types = {"income", "expense"}
-        if data.type not in valid_types:
+        if normalized_type not in valid_types:
             raise ValueError(f"Tipe transaksi harus salah satu dari: {valid_types}")
         
         transaction = Transaction(
             business_id=business_id,
-            type=data.type,
+            type=normalized_type,
             amount=data.amount,
             category=data.category,
             description=data.description,
             source=data.source,
             receipt_url=data.receipt_url,
-            metadata=data.metadata,
+            metadata_json=data.metadata_json,
             recorded_at=data.recorded_at or datetime.now(timezone.utc),
         )
         
