@@ -92,8 +92,9 @@ app.add_middleware(
 )
 
 # ─── Include API Routers ─────────────────────────────────
-from app.api import finance, inventory, chat
+from app.api import auth, finance, inventory, chat
 
+app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(finance.router, prefix="/api/finance", tags=["Finance"])
 app.include_router(inventory.router, prefix="/api/inventory", tags=["Inventory"])
 app.include_router(chat.router, prefix="/api/chat", tags=["AI Chat"])
