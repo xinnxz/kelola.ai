@@ -120,10 +120,11 @@ async def log_requests(request: Request, call_next):
     return response
 
 # ─── Include API Routers ─────────────────────────────────
-from app.api import auth, finance, inventory, chat
+from app.api import auth, finance, product, inventory, chat
 
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(finance.router, prefix="/api/finance", tags=["Finance"])
+app.include_router(product.router, prefix="/api/products", tags=["Products"])
 app.include_router(inventory.router, prefix="/api/inventory", tags=["Inventory"])
 app.include_router(chat.router, prefix="/api/chat", tags=["AI Chat"])
 
