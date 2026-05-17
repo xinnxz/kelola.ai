@@ -7,18 +7,10 @@
 # 1. Push ke branch main
 # 2. Pull Request ke main
 #
-# PIPELINE STEPS:
-# 1. Checkout code
-# 2. Setup Python environment
-# 3. Install dependencies
-# 4. Run linting (code quality check)
-# 5. Run tests (pytest)
-# 6. Report results
-#
-# 🎯 TUJUAN:
-# - Mencegah code rusak masuk ke main branch
-# - Memastikan semua test passing sebelum merge
-# - Otomatis — tidak perlu manual run tests
+# PIPELINE:
+# Job 1 (backend-test): pytest + PostgreSQL service container
+# Job 2 (backend-lint): ruff linter
+# Job 3 (frontend-build): next build + type check   ← BARU!
 # ============================================================
 
 name: CI
@@ -31,11 +23,12 @@ on:
 
 env:
   PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
 
 jobs:
-  # ─── Job 1: Test ────────────────────────────────────────
-  test:
-    name: 🧪 Run Tests
+  # ─── Job 1: Backend Tests ──────────────────────────────────
+  backend-test:
+    name: 🧪 Backend Tests
     runs-on: ubuntu-latest
 
     # PostgreSQL service container untuk integration tests
@@ -55,7 +48,6 @@ jobs:
           --health-retries 5
 
     env:
-      # Environment variables untuk test
       DATABASE_URL: postgresql+asyncpg://kelola_test:test_secret@localhost:5432/kelola_test_db
       APP_NAME: Kelola.AI
       APP_VERSION: 0.1.0
@@ -95,12 +87,12 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-results
+          name: backend-test-results
           path: server/test-results.xml
 
-  # ─── Job 2: Lint (Code Quality) ─────────────────────────
-  lint:
-    name: 🔍 Code Quality
+  # ─── Job 2: Backend Lint ───────────────────────────────────
+  backend-lint:
+    name: 🔍 Backend Lint
     runs-on: ubuntu-latest
 
     steps:
@@ -120,3 +112,36 @@ jobs:
         working-directory: server
         run: |
           ruff check . --output-format=github
+
+  # ─── Job 3: Frontend Build ─────────────────────────────────
+  # Memastikan Next.js compile tanpa error (TypeScript + build)
+  frontend-build:
+    name: 🏗️ Frontend Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+          cache-dependency-path: client/package-lock.json
+
+      - name: 📋 Install dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: 🏗️ Build Next.js (type check + compile)
+        working-directory: client
+        env:
+          # Dummy values untuk CI build (tidak connect ke real services)
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-key-for-ci
+        run: npm run build
+
+      - name: ✅ Build successful
+        run: echo "Frontend build passed! All TypeScript types valid."

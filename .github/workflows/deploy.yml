@@ -1,0 +1,79 @@
+# ============================================================
+# Kelola.AI — Deploy Pipeline
+# ============================================================
+#
+# 📚 PENJELASAN:
+# Workflow ini auto-deploy ke production setiap kali:
+# - Push/merge ke branch main (setelah CI pass)
+#
+# ARSITEKTUR DEPLOY:
+# - Backend  → Railway (FastAPI container)
+# - Frontend → Vercel (Next.js, auto-deploy via Git integration)
+#
+# PREREQUISITE:
+# 1. Setup Railway project + tambah RAILWAY_TOKEN ke GitHub Secrets
+# 2. Connect repo ke Vercel (auto-deploy, tidak perlu workflow)
+# 3. Set semua secrets di GitHub repository settings
+# ============================================================
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Manual trigger (untuk deploy darurat tanpa push)
+  workflow_dispatch:
+
+# Pastikan hanya 1 deploy berjalan sekaligus
+# (hindari race condition jika ada 2 push berturut-turut)
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+jobs:
+  # ─── Gate: CI harus pass dulu ──────────────────────────────
+  ci-check:
+    name: ✅ CI Gate
+    uses: ./.github/workflows/ci.yml
+
+  # ─── Deploy Backend ke Railway ─────────────────────────────
+  deploy-backend:
+    name: 🚂 Deploy Backend (Railway)
+    runs-on: ubuntu-latest
+    needs: ci-check  # Tunggu CI pass
+    # Hanya deploy dari main branch, bukan PR
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🚂 Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: 🚀 Deploy to Railway
+        working-directory: server
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          railway up --detach
+          echo "✅ Backend deployed to Railway!"
+
+  # ─── Notify ─────────────────────────────────────────────────
+  notify:
+    name: 📢 Deploy Complete
+    runs-on: ubuntu-latest
+    needs: [deploy-backend]
+    if: always()
+
+    steps:
+      - name: 📢 Summary
+        run: |
+          echo "## 🚀 Kelola.AI Deploy Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend (Railway) | ${{ needs.deploy-backend.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend (Vercel) | Auto-deploy via Git |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Commit: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY

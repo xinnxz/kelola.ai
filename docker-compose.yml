@@ -91,6 +91,35 @@ services:
       retries: 3
       start_period: 15s
 
+  # ─── Next.js Frontend ──────────────────────────────────────
+  # 📚 PENJELASAN:
+  # Service ini menjalankan frontend Next.js dalam Docker.
+  # Terhubung ke backend API melalui Docker network internal.
+  # NEXT_PUBLIC_* harus di-set saat build (bukan runtime)
+  # karena Next.js embed env vars ke client bundle.
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000/api
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://placeholder.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-placeholder}
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
 volumes:
   db_data:
   redis_data:
