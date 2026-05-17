@@ -1,0 +1,40 @@
+# Environments
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+env/
+.venv/
+
+# Node
+node_modules/
+dist/
+
+# Next.js
+.next/
+out/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+
+# Infisical
+.infisical.json
+
+# References (dipindah ke luar repo: e:\DATA\Ngoding\references\)
+references/
+
+# Database
+*.sql.bak
+pgdata/

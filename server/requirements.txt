@@ -1,0 +1,26 @@
+# ─── Core Framework ────────────────────────────────────
+fastapi==0.111.0        # Web framework async + auto-docs (Swagger)
+uvicorn==0.30.1         # ASGI server untuk jalankan FastAPI
+pydantic==2.7.4         # Data validation & serialization
+pydantic-settings==2.3.4  # Baca config dari env vars / .env file
+
+# ─── Database ──────────────────────────────────────────
+sqlalchemy==2.0.31      # ORM: Python objects ↔ database tables
+asyncpg==0.29.0         # Async PostgreSQL driver (untuk performa tinggi)
+psycopg2-binary==2.9.9  # Sync PostgreSQL driver (untuk Alembic migrations)
+alembic==1.13.2         # Database migration tool (version control untuk schema)
+greenlet==3.0.3         # Dependency untuk SQLAlchemy async
+
+# ─── Security & Config ────────────────────────────────
+python-dotenv==1.0.1    # Baca .env file saat development
+infisical-python==2.2.3 # Secrets manager (production)
+PyJWT==2.8.0            # Validasi Supabase JWT token
+
+# ─── Utilities ─────────────────────────────────────────
+httpx==0.27.0           # HTTP client async (untuk call external APIs)
+
+# ─── Integrations (Sprint 2) ───────────────────────────
+supabase==2.5.1         # Supabase client (Database & Auth)
+langgraph==0.2.0        # AI Agent orchestration (Chat)
+google-generativeai==0.7.0  # Gemini AI (Chat)
+# redis==5.0.7          # Redis client (Sprint 2: Caching)
