@@ -1,79 +1,83 @@
-# Kelola.AI — Project Summary
+# Kelola.AI
 
-> Distilled dari `docs/01-06`. Dibaca oleh AI agents untuk konteks proyek.
+## What This Is
+
+Kelola.AI adalah AI Chief Operating Officer (AI-COO) untuk bisnis owner Indonesia dengan omset Rp 50jt - 2M/bulan. Platform ini menganalisis data keuangan secara otomatis, memprediksi masalah sebelum terjadi, dan mengotomasi tugas-tugas operasional repetitif — sehingga bisnis owner bisa fokus pada strategi, bukan administrasi.
 
 ## Core Value
 
-**"Karyawan Digital AI yang bekerja 24/7 untuk bisnis UMKM Indonesia — 10-50x lebih murah dari hire karyawan manusia."**
+Bisnis owner mendapat insight keuangan real-time dan actionable dari AI tanpa perlu keahlian akuntansi — sehingga setiap keputusan bisnis didasarkan pada data, bukan feeling.
 
-Kelola.AI memecahkan masalah: 65.4 juta UMKM Indonesia kehilangan daya saing karena 87% masih menjalankan operasional secara manual, menghabiskan 30-40% waktu untuk administrasi rutin.
+## Requirements
 
-## Target Market
+### Validated
 
-| Segmen | Deskripsi | Beachhead |
-|--------|-----------|-----------|
-| Primary | UMKM F&B (Resto, Cafe, Catering) | ⭐ Bandung & Jakarta |
-| Secondary | UMKM Retail & Online Shop | Phase 2 |
-| Tertiary | UMKM Jasa & Bisnis Menengah | Phase 3+ |
+<!-- Shipped and confirmed valuable. Inferred from existing codebase. -->
 
-**Mengapa F&B duluan:** Pain point paling akut (food waste, margin tipis, volume transaksi tinggi), data-rich, komunitas kuat, willingness to pay tinggi.
+- ✓ **AUTH**: User signup/login via Supabase Auth — v0.1 (foundation)
+- ✓ **BIZ**: Business onboarding dengan profile setup — v0.1
+- ✓ **TXN**: CRUD transaksi keuangan (income/expense) — v0.1
+- ✓ **PROD**: Manajemen produk (CRUD, kategorisasi) — v0.1
+- ✓ **INV**: Manajemen inventori (stock tracking, movement) — v0.1
+- ✓ **CHAT-CRUD**: Chat history CRUD (threading, multi-tenancy) — v0.1
+- ✓ **DASH**: Dashboard UI (Next.js, responsive layout) — v0.1
+- ✓ **DEPLOY**: Production deployment Railway (backend) + Vercel (frontend) — v0.1
+- ✓ **MULTI-TENANT**: Data isolation per business_id di semua query — v0.1
 
-## Business Model
+### Active
 
-- **Revenue:** SaaS Subscription (85% Y1)
-- **Tiers:** Starter Rp99K → Growth Rp299K → Business Rp499K → Enterprise Custom
-- **LTV:CAC Ratio:** 12-20x (sangat sehat)
-- **Gross Margin:** ~79%
-- **Break Even:** Month 10
-- **Year 1 Target:** 200 paying users, MRR Rp 40jt, ARR Rp 480jt
+<!-- Current scope. Building toward these — the AI-COO pivot. -->
 
-## Tech Stack
+- [ ] Gemini AI Engine integration (core AI brain)
+- [ ] AI-powered chat yang bisa query data bisnis real-time
+- [ ] Financial Intelligence dashboard (proactive AI insights)
+- [ ] AI Daily Briefing (morning summary otomatis)
+- [ ] Invoice automation (generate, send, track)
+- [ ] Cashflow prediction (30/60/90 hari ke depan)
+- [ ] Anomaly detection (pengeluaran tidak wajar)
+- [ ] Integration Hub (bank import, WhatsApp notif)
 
-| Layer | Technology | Rationale |
-|-------|-----------|-----------|
-| **Backend API** | FastAPI (Python 3.12) | Async-first, auto OpenAPI docs, tipe Python |
-| **Frontend** | Next.js 15 (React) | SSR, App Router, PWA support |
-| **Database** | PostgreSQL (Supabase) | Relational + JSONB, RLS, realtime |
-| **Auth** | Supabase Auth + JWT | Managed auth, social login |
-| **AI/LLM** | Gemini 2.0 Flash | Cost-effective, vision capable |
-| **AI Orchestration** | LangGraph | Multi-agent state machine |
-| **RAG Engine** | RAGFlow | Deep document understanding |
-| **Payment** | Xendit | Indonesia-focused payment gateway |
-| **Deployment** | Vercel (FE) + Railway (BE) | Auto-deploy, scalable |
-| **Secrets** | Infisical | Encrypted env management |
+### Out of Scope
 
-## Architecture Principles
+<!-- Explicit boundaries. Includes reasoning to prevent re-adding. -->
 
-1. **3-Layer Architecture:** API → Service → Model (strict separation)
-2. **Multi-Tenancy:** `business_id` isolation di setiap query (anti-IDOR)
-3. **Typed Context:** `UserContext` Pydantic model di setiap protected endpoint
-4. **Atomic Operations:** Critical business logic dalam database transactions
-5. **Schema Separation:** Create, Update, Response, Filter schemas terpisah
+- Mobile native app — Web-first strategy, PWA later jika validated
+- Multi-currency support — Target market Indonesia only (IDR)
+- POS/Point-of-Sale integration — Terlalu kompleks untuk v1, fokus ke AI value
+- Payroll/HR module — Bukan core value, ada tools lain untuk ini
+- E-commerce storefront — Bukan marketplace, fokus ke business intelligence
+- Blockchain/crypto — Tidak relevan dengan target market
+
+## Context
+
+- **Tech Stack**: Python FastAPI (backend) + Next.js TypeScript (frontend) + PostgreSQL + Supabase Auth
+- **Production**: Railway (backend, port 8000) + Vercel (frontend)
+- **AI Engine**: Google Gemini API (gemini-2.0-flash) — dipilih karena cost-effective dan Function Calling support
+- **Existing Services**: FinanceService, InventoryService, ProductService, ChatService sudah memiliki data aggregation methods yang akan digunakan AI
+- **Database Models**: Business, Transaction, Product, Inventory, Chat — semua sudah multi-tenant via business_id
+- **Key Gap**: ChatService hanya CRUD, belum terintegrasi LLM. Ini prioritas #1 untuk pivot.
+
+## Constraints
+
+- **Tech Stack**: Harus tetap FastAPI + Next.js (sudah production, tidak bisa ganti)
+- **Budget**: Gemini API free tier dulu, upgrade ke paid setelah revenue
+- **Security**: API key Gemini HARUS via environment variable, NEVER hardcoded
+- **Multi-tenancy**: Setiap AI query WAJIB di-filter per business_id (data isolation)
+- **Performance**: AI response < 5 detik untuk chat, < 15 detik untuk analisis kompleks
+- **Dependencies**: Minimal new dependencies — google-generativeai, apscheduler saja
 
 ## Key Decisions
 
-| # | Decision | Rationale | Date |
-|---|----------|-----------|------|
-| D-01 | Supabase sebagai auth provider | Managed JWT + social login + RLS | 2026-05-15 |
-| D-02 | UserContext typed (bukan raw dict) | Type safety untuk business_id isolation | 2026-05-15 |
-| D-03 | FinanceService pattern (service layer) | Centralized business logic, testable | 2026-05-16 |
-| D-04 | Decimal(15,2) untuk monetary values | Precision, no floating point errors | 2026-05-16 |
-| D-05 | PATCH semantics untuk partial updates | Consistent API behavior | 2026-05-16 |
-| D-06 | GSD sebagai development methodology | Structured spec → discuss → execute → verify | 2026-05-17 |
+<!-- Decisions that constrain future work. Add throughout project lifecycle. -->
 
-## Canonical References
-
-| Dokumen | Path | Isi |
-|---------|------|-----|
-| Vision & Problem | `docs/01_VISION_AND_PROBLEM.md` | Why Kelola.AI exists |
-| Market Research | `docs/02_MARKET_RESEARCH.md` | TAM/SAM/SOM, competitors |
-| Business Model | `docs/03_BUSINESS_MODEL_CANVAS.md` | BMC, pricing, unit economics |
-| Product Requirements | `docs/04_PRODUCT_REQUIREMENTS.md` | User stories, MVP scope |
-| Technical Architecture | `docs/05_TECHNICAL_ARCHITECTURE.md` | System design, DB schema |
-| Development Roadmap | `docs/06_DEVELOPMENT_ROADMAP.md` | Phase timeline, milestones |
-| Tools Reference | `docs/tools_reference_guide.md` | GSD, Claude Skills overview |
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Gemini 2.0 Flash sebagai LLM | Cost-effective, function calling support, cepat | — Pending |
+| Function Calling untuk data access | AI bisa query database tanpa raw SQL exposure | — Pending |
+| Supabase Auth (bukan custom) | Sudah production-proven, OAuth ready | ✓ Good |
+| Railway + Vercel deployment | Murah, auto-scaling, GitHub integration | ✓ Good |
+| Multi-tenant via business_id filter | Simpel, proven, tidak perlu separate DB | ✓ Good |
+| Monorepo structure (server/ + client/) | Satu repo, deploy terpisah, shared types | ✓ Good |
 
 ---
-
-*Last updated: 2026-05-17*
-*Source: docs/01-06*
+*Last updated: 2026-05-18 after GSD initialization (brownfield)*

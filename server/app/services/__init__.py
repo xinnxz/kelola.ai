@@ -19,4 +19,15 @@ Kenapa dipisah?
 1. Separation of Concerns → setiap layer punya tanggung jawab yang jelas
 2. Testability → service bisa di-test tanpa HTTP request
 3. Reusability → service bisa dipanggil dari API, agent AI, atau background job
+
+📦 EXPORTS:
+- ai_engine: Singleton instance AI COO Engine (Gemini + Function Calling)
+- AIEngine: Class untuk testing/custom instance
+- GEMINI_TOOLS, TOOL_REGISTRY: Function calling tool definitions
 """
+
+# AI Engine — Core Brain
+from app.services.ai_engine import ai_engine, AIEngine
+
+# AI Tools — Function Calling Definitions
+from app.services.ai_tools import GEMINI_TOOLS, TOOL_REGISTRY

@@ -65,9 +65,16 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_JWT_SECRET: str = ""
     
-    # ─── AI/LLM (untuk Sprint 2) ──────────────────────────
+    # ─── AI Engine (AI-COO) ────────────────────────────────
+    # 📚 PENJELASAN AI CONFIG:
+    # - GEMINI_API_KEY: API key dari Google AI Studio (https://aistudio.google.com/apikey)
+    # - GEMINI_MODEL: Model Gemini yang digunakan (gemini-2.0-flash = cepat & murah)
+    # - AI_MAX_TOKENS: Maksimum token output AI (4096 ≈ ~3000 kata)
+    # - AI_TEMPERATURE: Kreativitas AI (0.0=deterministik, 1.0=kreatif, 0.7=balanced)
     GEMINI_API_KEY: str = ""
-    OPENAI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+    AI_MAX_TOKENS: int = 4096
+    AI_TEMPERATURE: float = 0.7
     
     model_config = SettingsConfigDict(
         # Baca dari file .env di root folder server/
