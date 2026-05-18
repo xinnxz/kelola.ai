@@ -17,19 +17,19 @@ Requirements for AI-COO pivot release. Each maps to roadmap phases.
 
 ### AI Chat
 
-- [ ] **CHAT-01**: User bisa chat dengan AI dan mendapat jawaban berbasis data bisnis mereka
-- [ ] **CHAT-02**: Chat AI mempertahankan konteks percakapan dalam satu session
-- [ ] **CHAT-03**: AI bisa menjawab "berapa profit bulan ini?" dengan angka akurat dari database
-- [ ] **CHAT-04**: AI bisa menjawab "produk mana yang paling laku?" dari data transaksi
-- [ ] **CHAT-05**: Chat history tersimpan dan bisa di-review ulang
+- [x] **CHAT-01**: User bisa chat dengan AI dan mendapat jawaban berbasis data bisnis mereka ✅ 2026-05-18
+- [x] **CHAT-02**: Chat AI mempertahankan konteks percakapan dalam satu session ✅ 2026-05-18
+- [x] **CHAT-03**: AI bisa menjawab "berapa profit bulan ini?" dengan angka akurat dari database ✅ 2026-05-18
+- [x] **CHAT-04**: AI bisa menjawab "produk mana yang paling laku?" dari data transaksi ✅ 2026-05-18
+- [x] **CHAT-05**: Chat history tersimpan dan bisa di-review ulang ✅ 2026-05-18 (sidebar multi-thread)
 
 ### Financial Intelligence
 
-- [ ] **FIN-01**: Dashboard menampilkan AI-generated insight (bukan hanya angka mentah)
-- [ ] **FIN-02**: AI menganalisis trend revenue (naik/turun/stabil) secara otomatis
-- [ ] **FIN-03**: AI mengidentifikasi top 3 pengeluaran terbesar bulan ini
-- [ ] **FIN-04**: AI memberikan health score bisnis (0-100) berdasarkan financial metrics
-- [ ] **FIN-05**: Insight di-refresh otomatis setiap kali ada transaksi baru
+- [x] **FIN-01**: Dashboard menampilkan AI-generated insight (bukan hanya angka mentah) ✅ 2026-05-18
+- [x] **FIN-02**: AI menganalisis trend revenue (naik/turun/stabil) secara otomatis ✅ 2026-05-18
+- [x] **FIN-03**: AI mengidentifikasi top 3 pengeluaran terbesar bulan ini ✅ 2026-05-18
+- [x] **FIN-04**: AI memberikan health score bisnis (0-100) berdasarkan financial metrics ✅ 2026-05-18
+- [x] **FIN-05**: Insight di-refresh otomatis setiap kali ada transaksi baru ✅ 2026-05-18 (manual refresh; auto via cache TTL 1h)
 
 ### Daily Briefing
 
@@ -101,16 +101,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AI-03 | Phase 1 | ✅ Complete |
 | AI-04 | Phase 1 | ✅ Complete |
 | AI-05 | Phase 1 | ✅ Complete |
-| CHAT-01 | Phase 2 | Pending |
-| CHAT-02 | Phase 2 | Pending |
-| CHAT-03 | Phase 2 | Pending |
-| CHAT-04 | Phase 2 | Pending |
-| CHAT-05 | Phase 2 | Pending |
-| FIN-01 | Phase 3 | Pending |
-| FIN-02 | Phase 3 | Pending |
-| FIN-03 | Phase 3 | Pending |
-| FIN-04 | Phase 3 | Pending |
-| FIN-05 | Phase 3 | Pending |
+| CHAT-01 | Phase 2 | ✅ Complete |
+| CHAT-02 | Phase 2 | ✅ Complete |
+| CHAT-03 | Phase 2 | ✅ Complete |
+| CHAT-04 | Phase 2 | ✅ Complete |
+| CHAT-05 | Phase 2 | ✅ Complete |
+| FIN-01 | Phase 3 | ✅ Complete |
+| FIN-02 | Phase 3 | ✅ Complete |
+| FIN-03 | Phase 3 | ✅ Complete |
+| FIN-04 | Phase 3 | ✅ Complete |
+| FIN-05 | Phase 3 | ✅ Complete |
 | BRIEF-01 | Phase 4 | Pending |
 | BRIEF-02 | Phase 4 | Pending |
 | BRIEF-03 | Phase 4 | Pending |

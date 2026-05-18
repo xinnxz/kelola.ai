@@ -6,22 +6,25 @@
 // AI Engine punya akses real-time ke data bisnis user via function
 // calling tools (transactions, products, inventory, finance summary).
 //
-// PHASE 1 SCOPE (sekarang):
+// PHASE 2 SCOPE (sekarang):
+// - Streaming response (token-by-token, first token <1 detik)
+// - Tool call visibility — chip "Membaca data X..." saat AI panggil function
 // - Single conversation thread per session (conversation_id state)
-// - Round-trip request → AI response (belum streaming)
-// - Markdown rendering untuk balasan AI (list, bold, tabel sederhana)
+// - Markdown rendering setelah stream selesai
 // - Suggested questions saat empty state
+// - Optimistic UI untuk user message
 //
-// FUTURE (Phase 2+):
-// - Streaming response (token-by-token)
-// - Conversation sidebar (multi-thread)
-// - Suggested follow-up questions setelah setiap balasan AI
+// FUTURE (Phase 2.3 + Phase 3+):
+// - Suggested follow-up questions setelah setiap response (02-03)
+// - Conversation sidebar (02-03)
 // ============================================================
 
 import { useState, useRef, useEffect, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   useChatHistory,
-  useSendMessage,
+  useStreamingMessage,
+  useSuggestions,
 } from "@/hooks/useChat";
 import { ChatMessage } from "@/types";
 import {
@@ -31,10 +34,25 @@ import {
   Sparkles,
   Loader2,
   MessageSquare,
+  Wrench,
+  PanelLeft,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { ConversationSidebar } from "@/components/chat/ConversationSidebar";
+import { SuggestedQuestions } from "@/components/chat/SuggestedQuestions";
+
+// Mapping nama tool backend → label user-friendly Bahasa Indonesia
+const TOOL_LABELS: Record<string, string> = {
+  get_transactions: "Membaca daftar transaksi",
+  get_financial_summary: "Menganalisis ringkasan keuangan",
+  get_products: "Mengecek katalog produk",
+  get_inventory: "Mengecek stok inventori",
+  get_top_products: "Menghitung produk terlaris",
+};
+const labelForTool = (name: string) =>
+  TOOL_LABELS[name] ?? `Menjalankan ${name}`;
 
 const SUGGESTIONS = [
   "Berapa total profit bulan ini?",
@@ -47,16 +65,35 @@ export default function ChatPage() {
   // Track conversation thread aktif. Null = thread baru (akan di-set oleh response AI).
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [input, setInput] = useState("");
-  // Optimistic UI: tampilkan pesan user langsung sebelum response AI datang
+  // Optimistic UI: tampilkan pesan user langsung sebelum stream selesai
   const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(
     null
   );
+  // Mobile-only sidebar toggle (default closed on small screens, open di desktop)
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const { data: history, isLoading } = useChatHistory(conversationId);
-  const sendMutation = useSendMessage();
+  const streaming = useStreamingMessage();
+  const { data: suggestions } = useSuggestions(
+    !streaming.streaming ? conversationId : null
+  );
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Pre-fill dari ?prefill=... (mis. saat user klik card di dashboard)
+  const searchParams = useSearchParams();
+  const prefilledRef = useRef(false);
+  useEffect(() => {
+    if (prefilledRef.current) return;
+    const prefill = searchParams.get("prefill");
+    if (prefill) {
+      setInput(prefill);
+      prefilledRef.current = true;
+      // Auto-focus input supaya user bisa langsung enter
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [searchParams]);
 
   // Gabungkan history + optimistic pending message
   const displayMessages = useMemo<DisplayMessage[]>(() => {
@@ -73,24 +110,22 @@ export default function ChatPage() {
     return base;
   }, [history, pendingUserMessage]);
 
+  // Auto-scroll setiap ada update (history baru, token streaming, atau tool call)
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [displayMessages, sendMutation.isPending]);
+  }, [displayMessages, streaming.streamedText, streaming.toolCalls]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || sendMutation.isPending) return;
-
-    const message = input.trim();
+  const submitMessage = async (raw: string) => {
+    const message = raw.trim();
+    if (!message || streaming.streaming) return;
     setInput("");
     setPendingUserMessage(message);
-
     try {
-      const result = await sendMutation.mutateAsync({
+      const result = await streaming.send({
         message,
         conversation_id: conversationId,
       });
-      if (!conversationId) {
+      if (result && !conversationId) {
         setConversationId(result.conversation_id);
       }
     } catch (err) {
@@ -101,18 +136,47 @@ export default function ChatPage() {
     }
   };
 
-  const hasMessages = displayMessages.length > 0;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitMessage(input);
+  };
+
+  const hasMessages = displayMessages.length > 0 || streaming.streaming;
   const isHistoryLoading = !!conversationId && isLoading;
+
+  // Tampilkan suggested follow-up chips ketika:
+  // - tidak sedang streaming
+  // - history sudah punya minimal 1 AI message
+  // - suggestions ter-load dari backend
+  const lastMessage = history && history.length > 0 ? history[history.length - 1] : null;
+  const showSuggestions =
+    !streaming.streaming &&
+    lastMessage?.role === "assistant" &&
+    !!suggestions &&
+    suggestions.length > 0;
 
   return (
     <div
       style={{
         display: "flex",
-        flexDirection: "column",
+        gap: 12,
         height: "calc(100vh - 120px)",
         maxHeight: "calc(100vh - 120px)",
       }}
     >
+      {/* ── Sidebar (multi-conversation list) ─────────────────── */}
+      <ConversationSidebar
+        activeConversationId={conversationId}
+        onSelect={(id) => {
+          setConversationId(id);
+          setPendingUserMessage(null);
+          streaming.reset();
+        }}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
+
+      {/* ── Main chat panel ───────────────────────────────────── */}
       <div
         className="card"
         style={{
@@ -132,6 +196,24 @@ export default function ChatPage() {
             gap: "10px",
           }}
         >
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((s) => !s)}
+            aria-label="Toggle sidebar"
+            style={{
+              background: "transparent",
+              border: "1px solid var(--color-border)",
+              borderRadius: 8,
+              padding: 6,
+              cursor: "pointer",
+              color: "var(--color-text-muted)",
+              display: "flex",
+              alignItems: "center",
+            }}
+            title={sidebarOpen ? "Sembunyikan sidebar" : "Tampilkan sidebar"}
+          >
+            <PanelLeft size={14} />
+          </button>
           <div
             style={{
               width: 36,
@@ -146,7 +228,7 @@ export default function ChatPage() {
           >
             <Sparkles size={18} />
           </div>
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <h2
               style={{
                 fontSize: "15px",
@@ -165,26 +247,6 @@ export default function ChatPage() {
               Tanya apapun tentang bisnis Anda — AI baca data real-time
             </p>
           </div>
-          {conversationId && (
-            <button
-              onClick={() => {
-                setConversationId(null);
-                setPendingUserMessage(null);
-              }}
-              style={{
-                fontSize: "12px",
-                padding: "6px 10px",
-                border: "1px solid var(--color-border)",
-                borderRadius: "8px",
-                background: "var(--color-surface)",
-                color: "var(--color-text-secondary)",
-                cursor: "pointer",
-              }}
-              title="Mulai percakapan baru"
-            >
-              + Chat Baru
-            </button>
-          )}
         </div>
 
         {/* Messages area */}
@@ -244,9 +306,36 @@ export default function ChatPage() {
               );
             })}
 
-          {sendMutation.isPending && <TypingIndicator />}
+          {/* Suggested follow-up questions setelah last AI message */}
+          {showSuggestions && (
+            <SuggestedQuestions
+              suggestions={suggestions ?? []}
+              onPick={submitMessage}
+              disabled={streaming.streaming}
+            />
+          )}
 
-          {sendMutation.isError && (
+          {/* Tool call status chips — visible saat AI sedang panggil tools */}
+          {streaming.streaming && streaming.toolCalls.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, paddingLeft: 42 }}>
+              {streaming.toolCalls.map((tool) => (
+                <span key={tool} className="tool-chip">
+                  <Wrench size={11} />
+                  {labelForTool(tool)}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* In-flight streaming bubble — text muncul token-by-token */}
+          {streaming.streaming &&
+            (streaming.streamedText.length > 0 ? (
+              <StreamingBubble text={streaming.streamedText} />
+            ) : (
+              <TypingIndicator />
+            ))}
+
+          {streaming.error && (
             <div
               style={{
                 padding: "12px 16px",
@@ -257,8 +346,7 @@ export default function ChatPage() {
                 border: "1px solid #fecaca",
               }}
             >
-              ⚠️ Gagal mengirim pesan ke AI. Coba lagi atau cek konfigurasi
-              GEMINI_API_KEY.
+              ⚠️ {streaming.error}
             </div>
           )}
 
@@ -283,7 +371,7 @@ export default function ChatPage() {
             placeholder="Tanya AI tentang bisnis Anda..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            disabled={sendMutation.isPending}
+            disabled={streaming.streaming}
             autoComplete="off"
             style={{ flex: 1 }}
           />
@@ -291,10 +379,10 @@ export default function ChatPage() {
             id="btn-send-chat"
             type="submit"
             className="btn-primary"
-            disabled={!input.trim() || sendMutation.isPending}
+            disabled={!input.trim() || streaming.streaming}
             style={{ padding: "10px 16px", flexShrink: 0 }}
           >
-            {sendMutation.isPending ? (
+            {streaming.streaming ? (
               <Loader2
                 size={16}
                 style={{ animation: "spin 1s linear infinite" }}
@@ -320,6 +408,36 @@ export default function ChatPage() {
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
+        @keyframes blink {
+          50% { opacity: 0; }
+        }
+        .stream-cursor {
+          display: inline-block;
+          width: 2px;
+          height: 1em;
+          background: var(--color-text-primary);
+          margin-left: 2px;
+          vertical-align: text-bottom;
+          animation: blink 1s steps(2, start) infinite;
+        }
+
+        .tool-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 4px 10px;
+          border-radius: 999px;
+          font-size: 11px;
+          color: var(--color-primary);
+          background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(59,130,246,0.08));
+          border: 1px solid rgba(99,102,241,0.2);
+          animation: chipPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes chipPulse {
+          0%, 100% { opacity: 0.85; }
+          50% { opacity: 1; }
+        }
+
         .ai-markdown p { margin: 0 0 8px 0; }
         .ai-markdown p:last-child { margin-bottom: 0; }
         .ai-markdown ul, .ai-markdown ol { margin: 4px 0 8px 0; padding-left: 20px; }
@@ -338,6 +456,48 @@ export default function ChatPage() {
         .ai-markdown th { background: rgba(0,0,0,0.04); font-weight: 600; }
         .ai-markdown strong { font-weight: 600; }
       `}</style>
+    </div>
+  );
+}
+
+// ═══ Streaming Bubble ════════════════════════════════════════════
+// Render plain text dengan blinking cursor saat AI sedang mengetik.
+// Markdown rendering dilakukan SETELAH stream selesai (di MessageBubble).
+
+function StreamingBubble({ text }: { text: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+      <div
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: "50%",
+          background: "linear-gradient(135deg, #3b82f6, #6366f1)",
+          color: "white",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        <Bot size={15} />
+      </div>
+      <div
+        style={{
+          maxWidth: "75%",
+          padding: "12px 16px",
+          borderRadius: "12px 12px 12px 4px",
+          background: "var(--color-bg)",
+          color: "var(--color-text-primary)",
+          fontSize: 14,
+          lineHeight: 1.6,
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-word",
+        }}
+      >
+        {text}
+        <span className="stream-cursor" />
+      </div>
     </div>
   );
 }

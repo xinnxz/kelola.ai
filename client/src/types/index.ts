@@ -153,6 +153,67 @@ export interface ChatMessage {
 }
 
 // ─────────────────────────────────────────────
+// AI INSIGHTS (mirror server/app/schemas/insight.py)
+// ─────────────────────────────────────────────
+
+export interface TrendInsight {
+  title: string;
+  direction: "up" | "down" | "flat";
+  change_pct: number;
+  current_value: number;
+  previous_value: number;
+  narrative: string;
+}
+
+export interface ExpenseCategoryItem {
+  category: string;
+  amount: number;
+  share_pct: number;
+}
+
+export interface TopExpensesInsight {
+  title: string;
+  items: ExpenseCategoryItem[];
+  narrative: string;
+}
+
+export interface HealthScoreBreakdown {
+  profit_margin: number;
+  revenue_growth: number;
+  expense_control: number;
+  cash_position: number;
+}
+
+export interface HealthScoreInsight {
+  title: string;
+  score: number;
+  label: string;
+  breakdown: HealthScoreBreakdown;
+  narrative: string;
+}
+
+export interface RecommendationInsight {
+  title: string;
+  narrative: string;
+  action_label?: string | null;
+  action_chat_prompt?: string | null;
+}
+
+export interface InsightsBundle {
+  trend: TrendInsight;
+  top_expenses: TopExpensesInsight;
+  health_score: HealthScoreInsight;
+  recommendation: RecommendationInsight;
+}
+
+export interface InsightsResponse {
+  generated_at: string;
+  period: string;
+  from_cache: boolean;
+  insights: InsightsBundle;
+}
+
+// ─────────────────────────────────────────────
 // UI / SHARED
 // ─────────────────────────────────────────────
 

@@ -37,8 +37,8 @@ Plans:
 **Milestone Goal:** Transform bookkeeping app into intelligent AI-COO that proactively helps business owners make data-driven decisions.
 
 - [x] **Phase 1: AI Engine Core** - Integrate Gemini API with function calling to access business data ✅ 2026-05-18
-- [ ] **Phase 2: AI Chat Intelligence** - Upgrade chat from CRUD-only to AI-powered conversations
-- [ ] **Phase 3: Financial Intelligence** - AI-generated insights on dashboard (not just raw numbers)
+- [x] **Phase 2: AI Chat Intelligence** - Upgrade chat from CRUD-only to AI-powered conversations ✅ 2026-05-18
+- [x] **Phase 3: Financial Intelligence** - AI-generated insights on dashboard (not just raw numbers) ✅ 2026-05-18
 - [ ] **Phase 4: Daily Briefing** - Automated morning business summary
 - [ ] **Phase 5: Invoice Automation** - Generate, track, and manage invoices with AI assistance
 - [ ] **Phase 6: Predictive Analytics** - Cashflow forecasting and stock reorder predictions
@@ -75,8 +75,8 @@ Plans:
 
 Plans:
 - [x] 02-01: Backend streaming (SSE) + `AIEngine.chat_stream()` method ✅ 2026-05-18
-- [ ] 02-02: Frontend streaming consumer (fetch+ReadableStream, token-by-token)
-- [ ] 02-03: Conversation sidebar + suggested follow-up questions
+- [x] 02-02: Frontend streaming consumer (fetch+ReadableStream, token-by-token + tool chips) ✅ 2026-05-18
+- [x] 02-03: Conversation sidebar + suggested follow-up questions ✅ 2026-05-18
 
 ### Phase 3: Financial Intelligence
 **Goal**: Dashboard displays AI-generated business insights instead of just raw financial numbers
@@ -91,8 +91,8 @@ Plans:
 
 Plans:
 - [x] 03-01: `InsightService` — calculation (trend, top expenses, health score) + AI narrative + in-memory cache ✅ 2026-05-18
-- [ ] 03-02: Insight API endpoints (`GET /api/insights/`, `POST /api/insights/refresh`)
-- [ ] 03-03: Dashboard `AIInsightSection` (4-card grid above KPI cards)
+- [x] 03-02: Insight API endpoints (`GET /api/insights/`, `POST /api/insights/refresh`) ✅ 2026-05-18
+- [x] 03-03: Dashboard `AIInsightSection` (4-card grid above KPI cards) ✅ 2026-05-18
 
 ### Phase 4: Daily Briefing
 **Goal**: AI generates automated morning briefing summarizing yesterday's business activity with action items
@@ -164,8 +164,8 @@ Note: Phase 2 and 3 can run in parallel (both depend on Phase 1 only).
 |-------|----------------|--------|-----------|
 | 0. Foundation | 6/6 | Complete | 2026-05-17 |
 | 1. AI Engine Core | 3/3 | Complete | 2026-05-18 |
-| 2. AI Chat Intelligence | 1/3 | In progress | - |
-| 3. Financial Intelligence | 1/3 | In progress | - |
+| 2. AI Chat Intelligence | 3/3 | Complete | 2026-05-18 |
+| 3. Financial Intelligence | 3/3 | Complete | 2026-05-18 |
 | 4. Daily Briefing | 0/3 | Not started | - |
 | 5. Invoice Automation | 0/3 | Not started | - |
 | 6. Predictive Analytics | 0/3 | Not started | - |

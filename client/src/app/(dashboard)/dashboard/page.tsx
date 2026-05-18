@@ -16,6 +16,7 @@
 
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
+import { AIInsightSection } from "@/components/dashboard/AIInsightSection";
 import { useFinancialSummary, useRecentTransactions } from "@/hooks/useTransactions";
 import { useInventorySummary } from "@/hooks/useInventory";
 import { formatIDR } from "@/lib/utils";
@@ -33,6 +34,9 @@ export default function DashboardPage() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      {/* ── AI Insight Section (proaktif AI analysis) ────────── */}
+      <AIInsightSection />
+
       {/* ── KPI Cards Grid ───────────────────────────────────── */}
       <div
         style={{

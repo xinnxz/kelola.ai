@@ -390,6 +390,74 @@ class AIEngine:
             logger.exception("chat_stream error")
             yield {"type": "error", "detail": self._handle_error(e)}
 
+    async def generate_suggestions(
+        self,
+        last_user_message: str,
+        last_ai_response: str,
+    ) -> list[str]:
+        """
+        Generate 3 contextual follow-up questions berdasarkan pesan terakhir.
+
+        📚 PENJELASAN:
+        Setelah AI menjawab, kita tawarkan 3 pertanyaan lanjutan yang relevan.
+        Ini mengurangi friction "mau tanya apa lagi" dan meningkatkan engagement.
+
+        Single-turn AI call (tanpa tools, low temperature) — fast & cheap.
+        Output dalam format JSON array of 3 strings.
+
+        Fallback: kalau AI gagal, return list generic suggestions.
+        """
+        try:
+            self._ensure_initialized()
+        except AIConfigError:
+            return self._fallback_suggestions()
+
+        try:
+            settings = get_settings()
+            prompt = (
+                "Berdasarkan percakapan di bawah, generate TEPAT 3 pertanyaan lanjutan "
+                "singkat (max 8 kata masing-masing) yang relevan dengan konteks bisnis user.\n\n"
+                f'User bertanya: "{last_user_message[:300]}"\n'
+                f'AI menjawab: "{last_ai_response[:600]}"\n\n'
+                "Output HANYA JSON array of 3 strings dalam Bahasa Indonesia. "
+                "Tanpa penjelasan, tanpa markdown code fence, tanpa preamble.\n"
+                "Contoh: [\"Bagaimana tren bulan lalu?\", \"Apa penyebab utama?\", \"Beri saran konkret\"]"
+            )
+
+            simple_model = genai.GenerativeModel(
+                model_name=settings.GEMINI_MODEL,
+                generation_config=GenerationConfig(
+                    max_output_tokens=300,
+                    temperature=0.6,
+                    response_mime_type="application/json",
+                ),
+            )
+            resp = await simple_model.generate_content_async(prompt)
+            raw = (resp.text or "").strip()
+            suggestions = json.loads(raw)
+            if isinstance(suggestions, list) and len(suggestions) >= 3:
+                # Pastikan semua string + truncate kalau panjang
+                cleaned = []
+                for s in suggestions[:3]:
+                    text = str(s).strip()
+                    if text:
+                        cleaned.append(text[:120])
+                if len(cleaned) == 3:
+                    return cleaned
+            logger.warning(f"⚠️ Suggestions format unexpected: {raw[:200]}")
+        except Exception as e:
+            logger.warning(f"⚠️ Suggestion gen failed: {e}")
+        return self._fallback_suggestions()
+
+    @staticmethod
+    def _fallback_suggestions() -> list[str]:
+        """Generic suggestions kalau AI gagal generate yang kontekstual."""
+        return [
+            "Bagaimana tren bulan lalu?",
+            "Apa pengeluaran terbesar saya?",
+            "Beri saran untuk tingkatkan profit",
+        ]
+
     def _handle_error(self, error: Exception) -> str:
         """User-friendly error messages."""
         err = str(error).lower()

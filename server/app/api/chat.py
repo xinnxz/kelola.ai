@@ -356,6 +356,83 @@ async def chat_with_ai_stream(
 
 
 # ═══════════════════════════════════════════════════════════════
+# SUGGESTED FOLLOW-UP QUESTIONS
+# ═══════════════════════════════════════════════════════════════
+
+
+class SuggestionsRequest(BaseModel):
+    """Request body untuk minta 3 pertanyaan lanjutan kontekstual."""
+    conversation_id: uuid.UUID
+
+
+class SuggestionsResponse(BaseModel):
+    """Response berisi list pertanyaan lanjutan (0 atau 3 items)."""
+    suggestions: list[str] = Field(default_factory=list)
+
+
+@router.post(
+    "/suggestions",
+    response_model=SuggestionsResponse,
+    summary="Generate 3 suggested follow-up questions",
+)
+async def get_suggestions(
+    req: SuggestionsRequest,
+    user: UserContext = Depends(require_business),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Generate 3 saran pertanyaan lanjutan berdasarkan percakapan terakhir.
+
+    📚 FLOW:
+    1. Load conversation history → ambil pesan terakhir user + AI
+    2. Kalau salah satu missing → return [] (frontend tidak render chips)
+    3. Pass ke ai_engine.generate_suggestions() → 3 pertanyaan kontekstual
+    4. Return list
+
+    🔒 SECURITY: business_id dari JWT — multi-tenant isolated via ChatService.
+
+    Error handling: SELALU return SuggestionsResponse (never raise) — chips
+    cuma feature opsional, AI failure tidak boleh break chat experience.
+    """
+    try:
+        history = await ChatService.get_conversation(
+            db=db,
+            business_id=user.business_id,
+            conversation_id=req.conversation_id,
+        )
+    except Exception as e:
+        logger.warning(f"⚠️ Could not load conversation for suggestions: {e}")
+        return SuggestionsResponse(suggestions=[])
+
+    if not history.messages or len(history.messages) < 2:
+        return SuggestionsResponse(suggestions=[])
+
+    # Ambil pesan terakhir user + AI (urutan ASC → iterate reverse)
+    last_user = None
+    last_ai = None
+    for msg in reversed(history.messages):
+        if last_ai is None and msg.role == "assistant":
+            last_ai = msg
+        elif last_user is None and msg.role == "user":
+            last_user = msg
+        if last_user and last_ai:
+            break
+
+    if not last_user or not last_ai:
+        return SuggestionsResponse(suggestions=[])
+
+    try:
+        suggestions = await ai_engine.generate_suggestions(
+            last_user_message=last_user.content,
+            last_ai_response=last_ai.content,
+        )
+        return SuggestionsResponse(suggestions=suggestions)
+    except Exception as e:
+        logger.error(f"❌ Suggestion endpoint error: {e}")
+        return SuggestionsResponse(suggestions=[])
+
+
+# ═══════════════════════════════════════════════════════════════
 # CHAT PERSISTENCE (ChatService)
 # ═══════════════════════════════════════════════════════════════
 

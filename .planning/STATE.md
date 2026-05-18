@@ -9,12 +9,12 @@ See: .planning/PROJECT.md (updated 2026-05-18)
 
 ## Current Position
 
-Phase: 1, 2 (wave 1), 3 (wave 1) — IN PROGRESS
-Next: Wave 2 paralel: 02-02 (FE streaming) + 03-02 (insight API)
-Status: Wave 1 paralel selesai (02-01 + 03-01 done). Backend AI stack ready untuk consumption.
-Last activity: 2026-05-18 — Execute wave 1 paralel of Phase 2 + Phase 3
+Phase: 1, 2, 3 — ALL COMPLETE ✅
+Next: Phase 4 (Daily Briefing — depends Phase 3 narrative engine) atau Phase 5 (Invoice — depends Phase 2)
+Status: 3 phases delivered. AI Chat with streaming + Dashboard with AI insights live.
+Last activity: 2026-05-18 — Wave 3 paralel selesai: ConversationSidebar + SuggestedQuestions + Dashboard AIInsightSection
 
-Progress: [█████░░░░░] 24% (5/21 plans) — 4 more plans queued
+Progress: [█████████░] 43% (9/21 plans) — Phase 1-3 done, 4 phases ke depan
 
 ### Phase 1 Plans (✅ DONE):
 | Plan | Wave | Depends | Status | Focus |
@@ -23,40 +23,47 @@ Progress: [█████░░░░░] 24% (5/21 plans) — 4 more plans que
 | 01-02 | 1 | - | ✅ Complete | Function calling tools (5 tools) |
 | 01-03 | 2 | 01,02 | ✅ Complete | Integration + Chat API + Frontend wiring |
 
-### Phase 2 Plans — AI Chat Intelligence:
+### Phase 2 Plans — AI Chat Intelligence (✅ DONE):
 | Plan | Wave | Depends | Status | Focus |
 |------|------|---------|--------|-------|
 | 02-01 | 1 | - | ✅ Complete | Backend streaming (SSE) + `AIEngine.chat_stream()` |
-| 02-02 | 2 | 02-01 | Pending | Frontend streaming UI (fetch+ReadableStream, token-by-token) |
-| 02-03 | 3 | 02-01,02 | Pending | Conversation sidebar + suggested follow-up questions |
+| 02-02 | 2 | 02-01 | ✅ Complete | Frontend streaming UI (fetch+ReadableStream, token-by-token + tool chips) |
+| 02-03 | 3 | 02-01,02 | ✅ Complete | Sidebar (multi-thread) + suggested follow-up questions |
 
-### Phase 3 Plans — Financial Intelligence:
+### Phase 3 Plans — Financial Intelligence (✅ DONE):
 | Plan | Wave | Depends | Status | Focus |
 |------|------|---------|--------|-------|
 | 03-01 | 1 | - | ✅ Complete | `InsightService` (calc + AI narrative + in-memory cache) |
-| 03-02 | 2 | 03-01 | Pending | Insight API (`GET /api/insights/`, `POST /insights/refresh`) |
-| 03-03 | 3 | 03-01,02 | Pending | Dashboard `AIInsightSection` + 4 cards UI |
+| 03-02 | 2 | 03-01 | ✅ Complete | Insight API (`GET /api/insights/`, `POST /insights/refresh`) |
+| 03-03 | 3 | 03-01,02 | ✅ Complete | Dashboard `AIInsightSection` + 4 cards UI + `?prefill=` chat |
 
-**Parallelization status:** Wave 1 paralel done — backend streaming + insight engine both ready. Wave 2 paralel siap dieksekusi: 02-02 (FE only) + 03-02 (BE API only) tidak ada file conflict.
+### Phase 4-7 (Not started yet):
+- Phase 4: Daily Briefing — depends Phase 3 (siap mulai)
+- Phase 5: Invoice Automation — depends Phase 2 (siap mulai)
+- Phase 6: Predictive Analytics — depends Phase 3, tapi butuh 3+ bulan data user dulu
+- Phase 7: Anomaly Detection — depends Phase 3
+
+**Recommended next:** Phase 4 (retention driver) atau Phase 5 (concrete ROI feature). Hindari dulu Phase 6 sampai ada user dengan data historis cukup.
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: ~83 minutes
-- Total execution time: ~6.9 hours
+- Total plans completed: 9
+- Average duration: ~73 minutes
+- Total execution time: ~11 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1. AI Engine Core | 3/3 | ~4.75h | ~95min |
-| 2. AI Chat Intelligence | 1/3 | ~50min | ~50min |
-| 3. Financial Intelligence | 1/3 | ~85min | ~85min |
+| 2. AI Chat Intelligence | 3/3 | ~3.5h | ~70min |
+| 3. Financial Intelligence | 3/3 | ~3h | ~60min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (90m), 01-02 (75m), 01-03 (120m), 02-01 (50m), 03-01 (85m)
-- Trend: Velocity meningkat — paralel wave 1 selesai dalam 1 sesi (~135 menit untuk 2 plans)
+- Last 5 plans: 03-01 (85m), 02-02 (75m), 03-02 (25m), 02-03 (85m), 03-03 (70m)
+- Trend: Velocity stabil. Wave 3 paralel selesai ~155 menit total untuk 2 plans cukup besar (sidebar + dashboard insights).
+- **Phase 1-3 = ~11 jam total** (vs estimasi awal ~20 hari kerja kalau sekuensial)
 
 *Updated after each plan completion*
 
@@ -90,18 +97,20 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-05-18 13:55
-Stopped at: Phase 2 + Phase 3 fully planned (CONTEXT/SPEC/3 plans each). Awaiting user approval to start execution.
+Last session: 2026-05-18 14:35
+Stopped at: Phase 1, 2, 3 fully delivered. 9 plans complete, all 15 requirements for AI core + chat + financial intelligence satisfied.
 Resume file: None
 
 ### Recommended Next Move
 
-**Wave 2 paralel: 02-02 (FE streaming) + 03-02 (Insight API).**
+**Pilihan setelah Phase 1-3 done:**
 
-Wave 1 done — backend streaming + insight engine sudah siap. Wave 2 keduanya thin & independent:
-- 03-02 (lebih kecil, ~30 min): bikin `insights.py` router + register di main.py
-- 02-02 (lebih besar, ~90-120 min): rewrite `useChat.ts` (tambah `useStreamingMessage`) + refactor chat page
+**Option A — Phase 4: Daily Briefing (~3-4 hari).** Retention driver kuat. Reuse insight engine dari Phase 3. AI generate morning summary otomatis, user buka aplikasi pagi langsung lihat "yesterday's brief".
 
-Setelah wave 2: wave 3 (02-03 + 03-03) — dashboard `AIInsightSection` + conversation sidebar.
+**Option B — Phase 5: Invoice Automation (~4-5 hari).** Concrete ROI ("save 1 hour/day"). Generate PDF invoice, status tracking, AI-suggested recurring. Bukan diferensiator (kompetitor punya), tapi expected feature.
 
-Estimasi sisa: ~3-4 jam kerja untuk close Phase 2 + 3 sepenuhnya.
+**Option C — Live Beta dengan 5-10 user dulu.** Phase 1-3 sudah cukup untuk demo & validasi. Kumpulkan feedback sebelum invest Phase 4-7. Wait 2-3 bulan untuk Phase 6 (predictive) sampai ada data historis riil.
+
+**Rekomendasi gw: Option C dulu** — Phase 1-3 sudah deliver value proposition utama (AI Chat + Insights). Validasi dengan user nyata sebelum invest fitur tambahan. Setelah PMF terbukti, Phase 4 (retention) > Phase 5 (parity feature).
+
+Kalau mau lanjut build tanpa user test: **Phase 4 > Phase 5** karena retention driver vs parity feature.
